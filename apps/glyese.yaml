@@ -1,0 +1,28 @@
+# Aplicatia Glyese (chart-ul din charts/glyese, cu valorile mediului dev).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: glyese
+  namespace: argocd
+  annotations:
+    # Dupa operator: baza (Cluster CNPG) are nevoie de CRD-urile lui.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Glyese/glyese-infra.git
+    targetRevision: main
+    path: charts/glyese
+    helm:
+      releaseName: glyese
+      valueFiles:
+        - ../../environments/dev/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: glyese
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

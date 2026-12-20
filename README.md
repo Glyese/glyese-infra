@@ -9,7 +9,10 @@ Productia ruleaza pe Railway. Acest repo descrie varianta pe Kubernetes (k3s), p
 ```
 charts/glyese/          chart-ul Helm al aplicatiei (Deployment, Service, Ingress, baza CloudNativePG)
 environments/dev/       valorile mediului local
-scripts/dev-up.sh       porneste totul in clusterul local
+argocd/                 instalarea Argo CD si aplicatia radacina (root)
+apps/                   aplicatiile urmarite de Argo CD (operatorul CNPG, Glyese)
+scripts/argocd-up.sh    instaleaza Argo CD; de aici clusterul se sincronizeaza singur din Git
+scripts/dev-up.sh       varianta fara Argo CD (Helm direct)
 docs/                   deciziile (ADR) si procedurile (runbook-uri)
 ```
 
@@ -18,8 +21,11 @@ docs/                   deciziile (ADR) si procedurile (runbook-uri)
 Cerinte: Rancher Desktop (k3s, `dockerd`), cu cel putin 8 GB si 4 procesoare pentru masina virtuala.
 
 ```bash
-scripts/dev-up.sh ../Glyese      # construieste imaginea si instaleaza chart-ul
+docker build -t glyese:dev ../Glyese   # imaginea aplicatiei, in dockerd-ul clusterului
+scripts/argocd-up.sh                   # Argo CD + aplicatia radacina
 ```
+
+Argo CD urmareste ramura `main` a acestui repo (model app of apps): `argocd/root.yaml` creeaza cate o aplicatie pentru fiecare fisier din `apps/`, iar orice push se aplica singur in cluster (`automated`, `prune`, `selfHeal`). Interfata: http://argocd.localhost, utilizatorul `admin`, parola din secretul `argocd-initial-admin-secret`.
 
 Aplicatia raspunde la http://glyese.localhost. Primul cont:
 
@@ -33,5 +39,6 @@ kubectl -n glyese exec deploy/glyese -- node --import tsx scripts/create-user.ts
 |---|---|
 | `glyese` (Deployment) | serverul Next.js + Socket.IO, port 8080; ruleaza migrarile la pornire |
 | `glyese-db` (CloudNativePG `Cluster`) | PostgreSQL 16; adresa bazei vine din secretul `glyese-db-app` |
+| Argo CD (`argocd`) | GitOps: sincronizeaza clusterul cu acest repo |
 | Traefik (din k3s) | Ingress-ul, gazda `glyese.localhost` |
-| `glyese-auth` (Secret) | `NEXTAUTH_SECRET`, generat de script, niciodata in Git |
+| `glyese-auth` (Secret) | `NEXTAUTH_SECRET`, generat de script, niciodata in Git (urmeaza Sealed Secrets) |

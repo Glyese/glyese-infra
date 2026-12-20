@@ -1,0 +1,20 @@
+# Aplicatia radacina (app of apps): urmareste folderul apps/ si creeaza
+# cate o aplicatie Argo CD pentru fiecare fisier de acolo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Glyese/glyese-infra.git
+    targetRevision: main
+    path: apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

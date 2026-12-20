@@ -1,0 +1,19 @@
+# Argo CD pentru clusterul local (chart argo/argo-cd).
+global:
+  domain: argocd.localhost
+
+configs:
+  params:
+    # TLS se termina in Traefik; local e doar HTTP.
+    server.insecure: true
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+
+# Fara logare externa (SSO) si fara notificari: un singur utilizator local, admin.
+dex:
+  enabled: false
+notifications:
+  enabled: false
