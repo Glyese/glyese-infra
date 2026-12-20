@@ -17,8 +17,10 @@ spec:
       app.kubernetes.io/component: redis
   template:
     metadata:
+      # Fara eticheta de versiune: Redis nu se reporneste la fiecare imagine noua a aplicatiei.
       labels:
-        {{- include "glyese.labels" . | nindent 8 }}
+        app.kubernetes.io/name: glyese
+        app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: redis
     spec:
       securityContext:
