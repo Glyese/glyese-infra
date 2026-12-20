@@ -9,7 +9,9 @@ metadata:
     # Dupa baza (val 0) si migrari (val 1).
     argocd.argoproj.io/sync-wave: "2"
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "glyese.selector" . | nindent 6 }}

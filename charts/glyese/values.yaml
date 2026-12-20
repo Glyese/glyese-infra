@@ -7,6 +7,18 @@ image:
 
 replicaCount: 1
 
+# HPA: intre min si max pod-uri, tinta = procentul din CPU-ul cerut (resources.requests.cpu).
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPU: 70
+
+# PDB: cate pod-uri raman pornite la opririle planificate.
+pdb:
+  enabled: false
+  minAvailable: 1
+
 # Cu mai multe replici: Redis pentru Socket.IO si sesiuni lipicioase in Traefik.
 redis:
   enabled: false

@@ -1,0 +1,28 @@
+{{- if .Values.autoscaling.enabled }}
+# Pod-uri adaugate sau scoase dupa CPU (masurat de metrics-server, din k3s).
+# Cat e pornit, numarul de replici il tine HPA: Deployment-ul nu mai are "replicas".
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "glyese.name" . }}
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "glyese.name" . }}
+  minReplicas: {{ .Values.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.autoscaling.targetCPU }}
+  behavior:
+    # Scade incet (5 minute de liniste), ca un varf scurt sa nu opreasca si porneasca pod-uri.
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}

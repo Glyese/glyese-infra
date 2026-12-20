@@ -4,8 +4,13 @@ image:
   tag: dev-2
   pullPolicy: IfNotPresent
 
-# Doua pod-uri ale aplicatiei: daca unul cade, site-ul ramane sus.
-replicaCount: 2
+# Intre 2 si 4 pod-uri, dupa CPU (HPA); la opriri planificate ramane macar unul (PDB).
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+pdb:
+  enabled: true
 redis:
   enabled: true
 sticky:

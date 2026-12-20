@@ -1,0 +1,15 @@
+{{- if .Values.pdb.enabled }}
+# La opriri planificate (golirea nodului, actualizari), Kubernetes lasa mereu
+# macar atatea pod-uri ale aplicatiei pornite.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "glyese.name" . }}
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "glyese.selector" . | nindent 6 }}
+{{- end }}
