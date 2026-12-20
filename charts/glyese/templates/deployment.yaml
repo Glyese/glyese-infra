@@ -5,6 +5,9 @@ metadata:
   labels:
     {{- include "glyese.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
+  annotations:
+    # Dupa baza (val 0) si migrari (val 1).
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -20,6 +23,8 @@ spec:
         - name: web
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Doar serverul: migrarile ruleaza o data, in Job-ul "<release>-migrate".
+          command: ["node", "--import", "tsx", "server/index.ts"]
           ports:
             - name: http
               containerPort: 8080
@@ -43,20 +48,27 @@ spec:
             - name: {{ $name }}
               value: {{ $value | quote }}
             {{- end }}
-          # Containerul ruleaza intai migrarile, apoi serverul: pornirea poate dura.
+          # /api/health = procesul raspunde; ?db=1 = si baza raspunde.
           startupProbe:
-            tcpSocket:
+            httpGet:
+              path: /api/health
               port: http
-            periodSeconds: 5
-            failureThreshold: 36
+            periodSeconds: 3
+            failureThreshold: 40
+          # Fara baza, pod-ul iese din Service (nu primeste trafic), dar nu e repornit.
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /api/health?db=1
               port: http
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /api/health
               port: http
             periodSeconds: 20
+            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}

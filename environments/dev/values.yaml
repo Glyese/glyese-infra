@@ -1,7 +1,7 @@
-# Mediul dev: clusterul local (Rancher Desktop, k3s). Imaginea e construita local, cu tag-ul "dev".
+# Mediul dev: clusterul local (Rancher Desktop, k3s). Imaginea e construita local (docker build -t glyese:<tag>); tag nou = deploy nou.
 image:
   repository: glyese
-  tag: dev
+  tag: dev-1
   pullPolicy: IfNotPresent
 
 host: glyese.localhost

@@ -1,0 +1,48 @@
+{{- if .Values.database.enabled }}
+# Migrarile knex (db/migrate.ts), o singura data pe sincronizare, inaintea serverului.
+# Hook Argo CD: ruleaza la fiecare Sync, dupa baza (val 0) si inaintea Deployment-ului (val 2);
+# daca esueaza, sincronizarea se opreste si ramane versiunea veche a aplicatiei.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "glyese.name" . }}-migrate
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  # La prima instalare baza poate porni dupa Job: incercarile acopera asteptarea.
+  backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.deadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "glyese.labels" . | nindent 8 }}
+        app.kubernetes.io/component: migrate
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "--import", "tsx", "db/migrate.ts"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "glyese.db" . }}-app
+                  key: uri
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+{{- end }}

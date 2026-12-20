@@ -32,6 +32,11 @@ ingress:
   enabled: true
   className: traefik
 
+# Job-ul de migrari (hook Argo CD la fiecare sincronizare).
+migrations:
+  backoffLimit: 6
+  deadlineSeconds: 600
+
 # Baza de date: un cluster CloudNativePG creat de chart.
 database:
   enabled: true
