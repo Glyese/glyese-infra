@@ -11,10 +11,12 @@ replicaCount: 1
 host: glyese.localhost
 scheme: http
 
-# Secretul cu NEXTAUTH_SECRET (creat in afara chart-ului, ca sa nu stea in Git).
+# Secretul cu NEXTAUTH_SECRET. `sealed` = valoarea criptata cu kubeseal (SealedSecret),
+# pe care doar clusterul o poate decripta; goala = secretul e creat in afara chart-ului.
 authSecret:
   name: glyese-auth
   key: NEXTAUTH_SECRET
+  sealed: ""
 
 # Variabile de mediu in plus, fara secrete.
 env: {}
