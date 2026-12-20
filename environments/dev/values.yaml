@@ -1,0 +1,12 @@
+# Mediul dev: clusterul local (Rancher Desktop, k3s). Imaginea e construita local, cu tag-ul "dev".
+image:
+  repository: glyese
+  tag: dev
+  pullPolicy: IfNotPresent
+
+host: glyese.localhost
+scheme: http
+
+database:
+  instances: 1
+  storage: 2Gi

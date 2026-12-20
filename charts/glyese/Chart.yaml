@@ -1,0 +1,6 @@
+apiVersion: v2
+name: glyese
+description: Platforma Glyese (Next.js + Socket.IO) cu baza PostgreSQL administrata de CloudNativePG
+type: application
+version: 0.1.0
+appVersion: "dev"

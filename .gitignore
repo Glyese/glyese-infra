@@ -1,0 +1,9 @@
+# Secrete si stari locale: nu ajung niciodata in Git.
+*.env
+.env*
+*.key
+*.pem
+kubeconfig*
+*.tfstate
+*.tfstate.*
+.terraform/

@@ -1,0 +1,41 @@
+# Valorile implicite ale chart-ului. Fiecare mediu le suprascrie din environments/<mediu>/values.yaml.
+
+image:
+  repository: glyese
+  tag: dev
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# Adresa publica a aplicatiei (NEXTAUTH_URL) si gazda din Ingress.
+host: glyese.localhost
+scheme: http
+
+# Secretul cu NEXTAUTH_SECRET (creat in afara chart-ului, ca sa nu stea in Git).
+authSecret:
+  name: glyese-auth
+  key: NEXTAUTH_SECRET
+
+# Variabile de mediu in plus, fara secrete.
+env: {}
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 384Mi
+  limits:
+    memory: 1Gi
+
+ingress:
+  enabled: true
+  className: traefik
+
+# Baza de date: un cluster CloudNativePG creat de chart.
+database:
+  enabled: true
+  instances: 1
+  # Postgres 16, aceeasi versiune majora ca pe Railway.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  storage: 2Gi
+  name: glyese
+  owner: glyese
