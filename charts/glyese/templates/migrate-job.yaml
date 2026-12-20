@@ -24,6 +24,10 @@ spec:
         app.kubernetes.io/component: migrate
     spec:
       restartPolicy: Never
+{{- if .Values.imagePullSecret.sealed }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret.name }}
+{{- end }}
       containers:
         - name: migrate
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

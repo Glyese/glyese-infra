@@ -21,6 +21,10 @@ spec:
         {{- include "glyese.labels" . | nindent 8 }}
         app.kubernetes.io/component: web
     spec:
+{{- if .Values.imagePullSecret.sealed }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret.name }}
+{{- end }}
       containers:
         - name: web
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

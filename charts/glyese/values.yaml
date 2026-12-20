@@ -45,6 +45,12 @@ authSecret:
   key: NEXTAUTH_SECRET
   sealed: ""
 
+# Accesul la registrul privat al imaginii (GHCR). `sealed` = dockerconfigjson criptat cu
+# scripts/seal-registry.sh; gol = imaginea e locala sau publica.
+imagePullSecret:
+  name: ghcr-pull
+  sealed: ""
+
 # Variabile de mediu in plus, fara secrete.
 env: {}
 
