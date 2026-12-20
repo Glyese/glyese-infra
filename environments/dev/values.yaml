@@ -1,8 +1,15 @@
 # Mediul dev: clusterul local (Rancher Desktop, k3s). Imaginea e construita local (docker build -t glyese:<tag>); tag nou = deploy nou.
 image:
   repository: glyese
-  tag: dev-1
+  tag: dev-2
   pullPolicy: IfNotPresent
+
+# Doua pod-uri ale aplicatiei: daca unul cade, site-ul ramane sus.
+replicaCount: 2
+redis:
+  enabled: true
+sticky:
+  enabled: true
 
 host: glyese.localhost
 scheme: http

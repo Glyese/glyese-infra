@@ -44,6 +44,11 @@ spec:
                   name: {{ include "glyese.db" . }}-app
                   key: uri
             {{- end }}
+            {{- if .Values.redis.enabled }}
+            # Socket.IO intre pod-uri (adaptorul Redis).
+            - name: REDIS_URL
+              value: "redis://{{ include "glyese.name" . }}-redis:6379"
+            {{- end }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
               value: {{ $value | quote }}

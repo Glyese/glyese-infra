@@ -7,6 +7,21 @@ image:
 
 replicaCount: 1
 
+# Cu mai multe replici: Redis pentru Socket.IO si sesiuni lipicioase in Traefik.
+redis:
+  enabled: false
+  image: redis:8-alpine
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+sticky:
+  enabled: false
+  cookieName: glyese_node
+
 # Adresa publica a aplicatiei (NEXTAUTH_URL) si gazda din Ingress.
 host: glyese.localhost
 scheme: http

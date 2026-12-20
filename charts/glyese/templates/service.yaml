@@ -4,6 +4,16 @@ metadata:
   name: {{ include "glyese.name" . }}
   labels:
     {{- include "glyese.labels" . | nindent 4 }}
+  {{- if .Values.sticky.enabled }}
+  # Sesiuni lipicioase in Traefik: acelasi browser ramane pe acelasi pod (cerut de Socket.IO
+  # cand conexiunea porneste prin polling, inainte de WebSocket).
+  annotations:
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: {{ .Values.sticky.cookieName }}
+    traefik.ingress.kubernetes.io/service.sticky.cookie.httponly: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.samesite: lax
+    traefik.ingress.kubernetes.io/service.sticky.cookie.secure: {{ eq .Values.scheme "https" | quote }}
+  {{- end }}
 spec:
   selector:
     {{- include "glyese.selector" . | nindent 4 }}
