@@ -77,6 +77,12 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 3
             failureThreshold: 3
+          # Inainte de SIGTERM: 5 s in care Traefik scoate pod-ul din lista, ca serverul
+          # (care apoi termina cererile in curs si iese) sa nu mai primeasca vizitatori noi.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
