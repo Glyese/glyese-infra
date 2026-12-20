@@ -1,7 +1,7 @@
 # Mediul dev: clusterul local (Rancher Desktop, k3s). Imaginea e construita local (docker build -t glyese:<tag>); tag nou = deploy nou.
 image:
   repository: glyese
-  tag: dev-3
+  tag: dev-4
   pullPolicy: IfNotPresent
 
 # Intre 2 si 4 pod-uri, dupa CPU (HPA); la opriri planificate ramane macar unul (PDB).
