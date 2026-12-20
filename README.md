@@ -12,7 +12,7 @@ environments/dev/       valorile mediului local
 argocd/                 instalarea Argo CD si aplicatia radacina (root)
 apps/                   aplicatiile urmarite de Argo CD (operatorul CNPG, Glyese)
 scripts/argocd-up.sh    instaleaza Argo CD; de aici clusterul se sincronizeaza singur din Git
-scripts/dev-up.sh       varianta fara Argo CD (Helm direct)
+scripts/seal.sh         cripteaza o valoare pentru Git (Sealed Secrets)
 docs/                   deciziile (ADR) si procedurile (runbook-uri)
 ```
 
@@ -40,5 +40,6 @@ kubectl -n glyese exec deploy/glyese -- node --import tsx scripts/create-user.ts
 | `glyese` (Deployment) | serverul Next.js + Socket.IO, port 8080; ruleaza migrarile la pornire |
 | `glyese-db` (CloudNativePG `Cluster`) | PostgreSQL 16; adresa bazei vine din secretul `glyese-db-app` |
 | Argo CD (`argocd`) | GitOps: sincronizeaza clusterul cu acest repo |
+| Sealed Secrets (`kube-system`) | decripteaza in cluster secretele criptate din Git |
 | Traefik (din k3s) | Ingress-ul, gazda `glyese.localhost` |
-| `glyese-auth` (Secret) | `NEXTAUTH_SECRET`, generat de script, niciodata in Git (urmeaza Sealed Secrets) |
+| `glyese-auth` (SealedSecret) | `NEXTAUTH_SECRET`, in Git doar criptat (`docs/sealed-secrets.md`) |

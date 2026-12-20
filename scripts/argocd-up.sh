@@ -9,11 +9,14 @@ helm repo update argo >/dev/null
 helm upgrade --install argocd argo/argo-cd --version 10.20.12 \
   -n argocd --create-namespace -f argocd/values.yaml --wait --timeout 10m
 
-# Secretul aplicatiei nu sta in Git (vine la etapa Sealed Secrets).
-kubectl create namespace glyese --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n glyese get secret glyese-auth >/dev/null 2>&1 || \
-  kubectl -n glyese create secret generic glyese-auth \
-    --from-literal=NEXTAUTH_SECRET="$(openssl rand -base64 32)"
+# Cheia Sealed Secrets salvata: fara ea, controller-ul nou isi face alta cheie
+# si secretele criptate din Git nu mai pot fi decriptate (vezi docs/sealed-secrets.md).
+KEY="${SEALED_SECRETS_KEY:-$HOME/.config/glyese-infra/sealed-secrets-key.yaml}"
+if [ -f "$KEY" ]; then
+  kubectl apply -f "$KEY"
+else
+  echo "Atentie: lipseste $KEY; secretele din Git trebuie criptate din nou (scripts/seal.sh)."
+fi
 
 kubectl apply -f argocd/root.yaml
 
