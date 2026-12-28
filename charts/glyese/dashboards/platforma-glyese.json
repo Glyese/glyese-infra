@@ -898,7 +898,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"glyese\",container=\"web\"}[5m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"glyese\",container=\"\",pod=~\"glyese-[a-z0-9]{8,10}-[a-z0-9]{5}\"}[5m]))",
           "legendFormat": "{{pod}}"
         }
       ],
@@ -956,7 +956,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"glyese\",container=\"web\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"glyese\",container=\"\",pod=~\"glyese-[a-z0-9]{8,10}-[a-z0-9]{5}\"})",
           "legendFormat": "{{pod}}"
         },
         {
