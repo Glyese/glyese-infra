@@ -27,6 +27,8 @@ spec:
     # Pe un cluster nou, CRD-urile de care depinde pot aparea mai tarziu: mai incearca.
     retry:
       limit: 10
+      # La reincercare ia ultimul commit, nu pe cel care a esuat.
+      refresh: true
       backoff:
         duration: 15s
         factor: 2

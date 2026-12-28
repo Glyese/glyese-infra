@@ -178,8 +178,9 @@ spec:
           args:
             - |
               s3() {
+                # Reincercari: regula de retea recunoaste un pod nou abia dupa o secunda.
                 printf 'user = "%s:%s"\n' "$ACCESS_KEY_ID" "$ACCESS_SECRET_KEY" \
-                  | curl -s -o /dev/null -w '%{http_code}' -K - --aws-sigv4 "aws:amz:us-east-1:s3" "$@" "$URL"
+                  | curl -s --retry 15 --retry-delay 2 --retry-connrefused -o /dev/null -w '%{http_code}' -K - --aws-sigv4 "aws:amz:us-east-1:s3" "$@" "$URL"
               }
               [ "$(s3 -I)" = 200 ] && { echo "Bucket-ul exista."; exit 0; }
               code=$(s3 -X PUT); echo "Creare: $code"; [ "$code" = 200 ]
