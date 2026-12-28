@@ -221,6 +221,37 @@ flowchart TB
 
 **Pe scurt:** CI-ul verifica si construieste imaginea, Argo CD o livreaza.
 
+### Cine face fiecare pas
+
+```mermaid
+sequenceDiagram
+  participant CI as GitHub Actions
+  participant R as GHCR
+  participant G as glyese-infra
+  participant A as Argo CD
+  participant K as Kubernetes
+  participant H as HPA
+  CI->>R: urca imaginea
+  CI->>CI: scanare Trivy, SBOM
+  CI->>R: semnatura cosign
+  CI->>G: commit cu tag-ul nou
+  A->>G: citeste configuratia
+  G-->>A: tag nou
+  A->>K: porneste Job-ul de migrare
+  K->>R: descarca imaginea
+  K-->>A: migrare reusita
+  A->>K: actualizeaza Deployment-ul
+  K->>K: rolling update
+  Note over K,H: independent de livrare
+  H->>K: ajusteaza numarul de replici
+```
+
+- **GitHub Actions** scrie tag-ul in Git doar daca scanarea si semnarea au reusit.
+- **Argo CD** urmareste repo-ul de configuratie, unde tag-ul nou apare ca un commit obisnuit. Registrul de imagini nu e urmarit.
+- **Kubernetes** descarca imaginea si creeaza pod-urile noi, prin Deployment si ReplicaSet, la numarul de replici din acel moment.
+- **HPA** ruleaza in Kubernetes si schimba doar numarul de replici, dupa consumul de procesor.
+- Semnatura nu e verificata inca de cluster la pornirea pod-urilor.
+
 ### Scanarea imaginii (Trivy)
 
 ```mermaid
