@@ -201,7 +201,7 @@ flowchart LR
 flowchart TB
   subgraph ci["CI: GitHub Actions"]
     direction LR
-    c["Commit"] --> t["Lint, tipuri,<br/>teste"] --> i["Imagine<br/>Docker"] --> s["Scanare<br/>Trivy"] --> g["SBOM,<br/>semnatura cosign"]
+    c["Commit"] --> t["Lint, tipuri,<br/>teste"] --> i["Imagine<br/>in GHCR"] --> s["Scanare<br/>Trivy"] --> g["SBOM,<br/>semnatura cosign"]
   end
   subgraph cd["CD: Argo CD"]
     direction LR
@@ -220,6 +220,24 @@ flowchart TB
 **In repo:** [migrate-job.yaml](../charts/glyese/templates/migrate-job.yaml), [decizia 0002](adr/0002-argo-cd.md), [decizia 0006](adr/0006-ghcr-cosign.md)
 
 **Pe scurt:** CI-ul verifica si construieste imaginea, Argo CD o livreaza.
+
+### Scanarea imaginii (Trivy)
+
+```mermaid
+flowchart LR
+  i["Imagine noua<br/>in GHCR"] --> t{"Trivy: HIGH sau<br/>CRITICAL, cu reparatie<br/>disponibila?"}
+  cve[("Baza de date<br/>CVE")] --> t
+  t -- nu --> s["SBOM si<br/>semnatura cosign"] --> g["Tag nou in Git,<br/>Argo CD livreaza"]
+  t -- da --> x["CI oprit,<br/>ramane versiunea veche"]
+  x --> f["Pachet actualizat,<br/>commit nou"]
+```
+
+- **Trivy** citeste lista pachetelor din imagine (Alpine, Node.js, dependentele npm) si o compara cu vulnerabilitatile publicate (**CVE**).
+- Sunt blocate doar vulnerabilitatile care au deja o versiune reparata, deci cele pentru care exista o actiune.
+- O imagine respinsa ramane in GHCR, dar nu e semnata si tag-ul ei nu ajunge in Git, deci nu ajunge in cluster.
+- Scanarea acopera pachetele. Codul aplicatiei e verificat separat, prin lint, tipuri si teste.
+
+**Pe scurt:** nicio versiune cu vulnerabilitati grave si reparabile nu e livrata.
 
 ## 10. Monitorizarea
 
@@ -280,3 +298,5 @@ flowchart LR
 | Helm chart | sabloane de manifeste, completate cu valorile mediului |
 | Operator | controller care administreaza o aplicatie, aici PostgreSQL prin CloudNativePG |
 | GitOps | configuratia din Git e aplicata automat in cluster |
+| CVE | vulnerabilitate cunoscuta, cu identificator public |
+| SBOM | lista pachetelor si a versiunilor din imagine |
