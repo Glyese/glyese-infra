@@ -1,6 +1,6 @@
 # Cum functioneaza platforma
 
-Pentru fiecare componenta: o diagrama, ce face si fisierul in care e definita.
+Pentru fiecare componenta: o diagrama, ce face si fisierul in care e definita. Ansamblul, pe o singura diagrama: [etapele proiectului](etape.md).
 
 1. [Arhitectura clusterului](#1-arhitectura-clusterului)
 2. [Din Git in cluster](#2-din-git-in-cluster)

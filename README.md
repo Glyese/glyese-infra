@@ -62,7 +62,7 @@ Database restore: 50 seconds, 18 identical tables. Point-in-time recovery of a d
 
 ![Argo CD applications](docs/images/argocd.png)
 
-Each component explained with a diagram: [how the platform works](docs/cum-functioneaza.md) (in Romanian). A short live walkthrough: [two-minute demo](docs/demo.md).
+Each component explained with a diagram: [how the platform works](docs/cum-functioneaza.md), with a [one-diagram summary per stage](docs/etape.md) (in Romanian). A short live walkthrough: [two-minute demo](docs/demo.md).
 
 ## Run it
 
