@@ -74,7 +74,11 @@ spec:
             summary: Imaginea nu se descarca
             description: Pod-ul {{ "{{ $labels.pod }}" }} nu isi poate descarca imaginea (tag gresit sau token GHCR expirat).
         - alert: GlyeseMigrationFailed
-          expr: kube_job_failed{ {{- $ns }},job_name="{{ $app }}-migrate",condition="true"} == 1
+          # Dupa incercarile esuate, nu dupa Job-ul esuat: Argo CD il inlocuieste cand reia sincronizarea.
+          expr: |-
+            kube_job_status_failed{ {{- $ns }},job_name="{{ $app }}-migrate"} > 0
+              unless on (job_name) kube_job_status_succeeded{ {{- $ns }},job_name="{{ $app }}-migrate"} > 0
+          for: 3m
           labels:
             severity: critical
           annotations:
