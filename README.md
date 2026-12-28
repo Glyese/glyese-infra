@@ -10,7 +10,7 @@ Productia ruleaza pe Railway. Acest repo descrie varianta pe Kubernetes (k3s), p
 charts/glyese/          chart-ul Helm al aplicatiei (Deployment, Service, Ingress, baza CloudNativePG)
 environments/dev/       valorile mediului local
 argocd/                 instalarea Argo CD si aplicatia radacina (root)
-apps/                   aplicatiile urmarite de Argo CD (operatorul CNPG, Glyese)
+apps/                   aplicatiile urmarite de Argo CD (operatorul CNPG, Sealed Secrets, monitorizarea, Glyese)
 scripts/argocd-up.sh    instaleaza Argo CD; de aici clusterul se sincronizeaza singur din Git
 scripts/seal.sh         cripteaza o valoare pentru Git (Sealed Secrets)
 docs/                   deciziile (ADR) si procedurile (runbook-uri)
@@ -33,6 +33,12 @@ Aplicatia raspunde la http://glyese.localhost. Primul cont:
 kubectl -n glyese exec deploy/glyese -- node --import tsx scripts/create-user.ts <email> superadmin
 ```
 
+Graficele sunt la http://grafana.localhost, utilizatorul `admin`, parola:
+
+```bash
+kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
+```
+
 ## Ce ruleaza
 
 | Componenta | Rol |
@@ -41,5 +47,6 @@ kubectl -n glyese exec deploy/glyese -- node --import tsx scripts/create-user.ts
 | `glyese-db` (CloudNativePG `Cluster`) | PostgreSQL 16; adresa bazei vine din secretul `glyese-db-app` |
 | Argo CD (`argocd`) | GitOps: sincronizeaza clusterul cu acest repo |
 | Sealed Secrets (`kube-system`) | decripteaza in cluster secretele criptate din Git |
+| Prometheus, Grafana, Alertmanager (`monitoring`) | metricile clusterului (7 zile), graficele si alertele |
 | Traefik (din k3s) | Ingress-ul, gazda `glyese.localhost` |
 | `glyese-auth` (SealedSecret) | `NEXTAUTH_SECRET`, in Git doar criptat (`docs/sealed-secrets.md`) |

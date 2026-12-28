@@ -1,0 +1,144 @@
+# Monitorizarea: Prometheus (metricile), Grafana (graficele) si Alertmanager (alertele).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    # Inaintea aplicatiei: ServiceMonitor si PrometheusRule au nevoie de CRD-urile de aici.
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 96.11.1
+    helm:
+      releaseName: monitoring
+      valuesObject:
+        # Prometheus ia metrici din orice namespace, si din chart-urile care nu tin de acesta.
+        prometheus:
+          prometheusSpec:
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            probeSelectorNilUsesHelmValues: false
+            scrapeConfigSelectorNilUsesHelmValues: false
+            retention: 7d
+            retentionSize: 4GB
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  accessModes: ["ReadWriteOnce"]
+                  resources:
+                    requests:
+                      storage: 5Gi
+            resources:
+              requests:
+                cpu: 100m
+                memory: 400Mi
+              limits:
+                memory: 1Gi
+
+        alertmanager:
+          alertmanagerSpec:
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+
+        # Graficele stau in Git, deci Grafana nu are nevoie de disc.
+        grafana:
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
+          testFramework:
+            enabled: false
+          ingress:
+            enabled: true
+            ingressClassName: traefik
+            hosts: ["grafana.localhost"]
+          grafana.ini:
+            server:
+              root_url: http://grafana.localhost
+            analytics:
+              reporting_enabled: false
+              check_for_updates: false
+          sidecar:
+            dashboards:
+              searchNamespace: ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+
+        prometheusOperator:
+          # Fara verificarea regulilor la aplicare: inca doua Job-uri si un certificat, inutile local.
+          admissionWebhooks:
+            enabled: false
+          tls:
+            enabled: false
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+
+        kube-state-metrics:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 192Mi
+
+        prometheus-node-exporter:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 24Mi
+            limits:
+              memory: 96Mi
+
+        # k3s le ruleaza pe toate intr-un singur proces, fara adrese proprii: ar da alerte false.
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+
+        # Contul Grafana, criptat; parola se citeste doar din cluster (README).
+        extraManifests:
+          - apiVersion: bitnami.com/v1alpha1
+            kind: SealedSecret
+            metadata:
+              name: grafana-admin
+              namespace: monitoring
+            spec:
+              encryptedData:
+                admin-user: AgAGfgmqnQuaxmcGLsHeIyBScwsw3xMnZj3HcB60TlA1H7TLZOLUj4l7XSCCe+bpOa5AIESbCQJEZeBPRDZB7mOszBhMAtJTN0J/C6tQ0DrfIHXiL58UWlAcMKBtCEycMDZTyHhth9Gww1Zjssdv2GiqpTXxnTdGlGY+Vh6FLGy082YOXayIJ9YEv+KIw++p7NBBTBJcOQ3YoSHO3aWYbfv0Q177WREcpa4Wb3YyJfZT21Z4Erzy1wJEqcYjFt327x33PIESGI1MbAovqR27l2vBpp9uWkUWlnjxqYA/8ksmYCtFVntFQ9+eOY0PnLD+x5MMJph0cRmy2S0aDD72zl3m0LWoApVx7ESFIwQoJCokosou5Sgubcd+pgbOMQTlMLAZ+bLTTNWp9oLJcBeHM0kACmfUxpVQzBGDRSNvbIxAeNtPLlDLTzZbn9SGNiJ0ujjk/MLbSjPWjiF40L6/l+andv9SFDyjC0+GfmIqFKqzOIK0N00L+jwgomEpiZRjYlbwbMaybXrIfsmrlNSzImR4gzlsnfDZ7d1N+iiKh44PBy0+v8F/Hnc6d2yazp0Cm1b5RGV43VGEGuf/gY6XSh4wNwaV5KMprrCl5OuVjq+Vz9UuuGefpdu8Lbb3zhCa4LyLcZ/Qvs//+hYGCRx+vx6rmUs8ADm+iwAQDVfd8xrrHjQ4ku4JRldQVgTT2BIRM6YlCxN7ZQ==
+                admin-password: AgCsDe0cBCOKbYdEGnUhqTtU+5ADrx/YTWOXyCtFEWsw0qK/Ywhq5+S0TK8PjZ4Mi2PwM3uO9kJmJUFNXQTYRzRuFCj5nuggQmEjy0Mj/0eOrzpgOFOGsDXV1nREViZ7n3q2LIKAqyCYtPXhKNQ1PbLRV0DCgQibdXZuM6GTSrHdVdIztENXKE8eXn7CoOZUiCd5s5Jab5uwyIl4NSrNkq1lb24hd42rmeg7EeDuZWEpbe0FpBaq3nZLvI71EuPeaUwxVndwUUt9AJ7S2nqawNBQ0Kt/jccavdgLfmeNli40iYpW8AbxeIF+W8jYnhZkJy+ghsfhf++sJ47b7U9GW2RDg1mg20m9FQHEET0iKTBFYa+qDXI9z6jf8h31ugsuqB1pGqSD0BESYt0gIwrrx/ALo50E/DTtLnFRa/cGXqWInZu0zSSwLh3/7UIV4nQ0XDHez+EdWt8qTfM4pBABtycqWVphrhp6P+Q3BG6OZqVfHzn6eDSYah4ZYjt9YmmjStHMzFJ6mDBc1dd+L6uqJbPmbVMHnueXT2lvTCu1JUriWp3rNx5nrwR4IcweWd/ZWt4CbdC8tQkp7N/cqGGAPz6pZQECxb9TBQL67nSp0RbOxqTLQT43Vo1SFJEXX5lzhgpZKqp8Bn+TOSsK1I8t3RkRxZpqGwkNcV734P35BjzWrJIo0ishxDNW/tJpeRKH6bY8pTjwWULj+tqrzYTXir3QNfLhtnR95QqApxwm/qfuBw==
+              template:
+                metadata:
+                  name: grafana-admin
+                  namespace: monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # CRD-urile Prometheus sunt prea mari pentru aplicarea clasica (adnotarea last-applied).
+      - ServerSideApply=true
