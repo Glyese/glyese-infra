@@ -65,6 +65,27 @@ ingress:
   enabled: true
   className: traefik
 
+# Backup-ul bazei in S3; cere pluginul (apps/barman-cloud.yaml) si depozitul (apps/object-store.yaml).
+backup:
+  enabled: false
+  endpoint: http://object-store.object-store.svc:9000
+  destination: s3://glyese-backups/
+  # Zilnic la 03:00 (UTC); primul porneste imediat.
+  schedule: "0 0 3 * * *"
+  # Cat timp in urma se poate reface baza.
+  retention: 14d
+  credentials:
+    secretName: glyese-backup
+    sealed:
+      accessKey: ""
+      secretKey: ""
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      memory: 384Mi
+
 # Alertele, graficele si metricile bazei; cere aplicatia "monitoring" (apps/monitoring.yaml).
 monitoring:
   enabled: false

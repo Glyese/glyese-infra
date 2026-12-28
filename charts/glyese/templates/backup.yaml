@@ -1,0 +1,61 @@
+{{- if and .Values.database.enabled .Values.backup.enabled }}
+{{- /* Backup-ul bazei in S3 (pluginul Barman Cloud): jurnalul WAL continuu si o copie intreaga zilnica. */}}
+{{- with .Values.backup.credentials.sealed.accessKey }}
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: {{ $.Values.backup.credentials.secretName }}
+  labels:
+    {{- include "glyese.labels" $ | nindent 4 }}
+spec:
+  encryptedData:
+    ACCESS_KEY_ID: {{ . }}
+    ACCESS_SECRET_KEY: {{ $.Values.backup.credentials.sealed.secretKey }}
+  template:
+    metadata:
+      name: {{ $.Values.backup.credentials.secretName }}
+---
+{{- end }}
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ include "glyese.db" . }}
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+spec:
+  retentionPolicy: {{ .Values.backup.retention | quote }}
+  configuration:
+    destinationPath: {{ .Values.backup.destination | quote }}
+    endpointURL: {{ .Values.backup.endpoint | quote }}
+    s3Credentials:
+      accessKeyId:
+        name: {{ .Values.backup.credentials.secretName }}
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: {{ .Values.backup.credentials.secretName }}
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  instanceSidecarConfiguration:
+    resources:
+      {{- toYaml .Values.backup.resources | nindent 6 }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ include "glyese.db" . }}-daily
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+spec:
+  # Sase campuri, primul e secunda.
+  schedule: {{ .Values.backup.schedule | quote }}
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: {{ include "glyese.db" . }}
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+{{- end }}

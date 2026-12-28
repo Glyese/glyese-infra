@@ -10,6 +10,14 @@ spec:
   imageName: {{ .Values.database.imageName }}
   storage:
     size: {{ .Values.database.storage }}
+  {{- if .Values.backup.enabled }}
+  # Fiecare fisier WAL (jurnalul schimbarilor) pleaca in S3; vezi backup.yaml.
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ include "glyese.db" . }}
+  {{- end }}
   bootstrap:
     initdb:
       database: {{ .Values.database.name }}
