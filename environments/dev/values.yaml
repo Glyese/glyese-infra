@@ -1,7 +1,7 @@
 # Mediul dev: clusterul local (Rancher Desktop, k3s). Tag-ul imaginii il scrie CI-ul din Glyese/Glyese; tag nou = deploy nou.
 image:
   repository: ghcr.io/glyese/glyese
-  tag: 13c1927
+  tag: 887b21e
   pullPolicy: IfNotPresent
 
 # Intre 2 si 4 pod-uri, dupa CPU (HPA); la opriri planificate ramane macar unul (PDB).
