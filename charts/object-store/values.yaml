@@ -5,6 +5,9 @@ image:
 
 storage: 5Gi
 
+# Dosarul din depozit in care ajung backup-urile.
+bucket: glyese-backups
+
 # Contul depozitului, criptat cu scripts/seal.sh object-store object-store-root.
 credentials:
   secretName: object-store-root

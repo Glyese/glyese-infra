@@ -48,6 +48,9 @@ metadata:
   name: {{ include "glyese.db" . }}-daily
   labels:
     {{- include "glyese.labels" . | nindent 4 }}
+  annotations:
+    # Ultimul: primul backup porneste imediat si cere baza cu pluginul deja incarcat.
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   # Sase campuri, primul e secunda.
   schedule: {{ .Values.backup.schedule | quote }}

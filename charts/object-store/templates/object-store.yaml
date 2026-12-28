@@ -137,5 +137,63 @@ spec:
             matchExpressions:
               - key: cnpg.io/cluster
                 operator: Exists
+        # Job-ul care creeaza bucket-ul.
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: object-store-bucket
       ports:
         - port: 9000
+---
+# Creeaza bucket-ul, daca lipseste (hook Argo CD, dupa ce depozitul e pornit).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-bucket
+  labels:
+    app.kubernetes.io/name: object-store-bucket
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: object-store-bucket
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bucket
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["sh", "-c"]
+          args:
+            - |
+              s3() {
+                printf 'user = "%s:%s"\n' "$ACCESS_KEY_ID" "$ACCESS_SECRET_KEY" \
+                  | curl -s -o /dev/null -w '%{http_code}' -K - --aws-sigv4 "aws:amz:us-east-1:s3" "$@" "$URL"
+              }
+              [ "$(s3 -I)" = 200 ] && { echo "Bucket-ul exista."; exit 0; }
+              code=$(s3 -X PUT); echo "Creare: $code"; [ "$code" = 200 ]
+          env:
+            - name: URL
+              value: "http://{{ .Release.Name }}:9000/{{ .Values.bucket }}"
+          envFrom:
+            - secretRef:
+                name: {{ .Values.credentials.secretName }}
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
