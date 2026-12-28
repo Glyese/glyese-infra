@@ -45,8 +45,9 @@ flowchart LR
 
 Each one was run on the live cluster while a client kept sending requests ([full results](docs/runbooks/README.md)).
 
-| Broken on purpose | Failed requests | Recovery |
+| Test | Failed requests | Recovery |
 |---|---|---|
+| Rolling update under traffic | 0 of 489 | new version live in 9 s |
 | Web pod deleted | 0 of 222 | 5 s, automatic |
 | Node drained | 0 of 337 | one pod protected by the PDB |
 | Redis down for 3 minutes | 0 of 890 | 3 s, Argo CD self-heal |
@@ -60,6 +61,8 @@ Database restore: 50 seconds, 18 identical tables. Point-in-time recovery of a d
 ![Grafana dashboard during the failure and load tests](docs/images/grafana.png)
 
 ![Argo CD applications](docs/images/argocd.png)
+
+A short live walkthrough: [two-minute demo](docs/demo.md).
 
 ## Run it
 
