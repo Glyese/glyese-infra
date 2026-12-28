@@ -1,0 +1,23 @@
+# Depozitul S3 (RustFS), o singura instanta cu un singur disc.
+image:
+  repository: rustfs/rustfs
+  tag: 1.1.0
+
+storage: 5Gi
+
+# Contul depozitului, criptat cu scripts/seal.sh object-store object-store-root.
+credentials:
+  secretName: object-store-root
+  sealed:
+    accessKey: ""
+    secretKey: ""
+
+# Doar pod-urile de baza de date din acest namespace ajung la depozit.
+clientNamespace: glyese
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi

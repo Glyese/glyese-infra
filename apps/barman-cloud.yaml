@@ -1,0 +1,39 @@
+# Pluginul Barman Cloud: trimite in S3 backup-urile si jurnalul (WAL) bazelor CNPG.
+# Inlocuieste backup-ul inclus in operator, scos din CNPG 1.32.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: barman-cloud
+  namespace: argocd
+  annotations:
+    # Dupa cert-manager; sta obligatoriu in namespace-ul operatorului CNPG.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: plugin-barman-cloud
+    targetRevision: 0.9.0
+    helm:
+      releaseName: barman-cloud
+      valuesObject:
+        resources:
+          requests: { cpu: 10m, memory: 48Mi }
+          limits: { memory: 192Mi }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Pe un cluster nou, CRD-urile de care depinde pot aparea mai tarziu: mai incearca.
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

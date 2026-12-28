@@ -1,0 +1,6 @@
+apiVersion: v2
+name: object-store
+description: Depozit de fisiere compatibil S3 (RustFS) pentru backup-urile bazei
+type: application
+version: 0.1.0
+appVersion: "1.1.0"
