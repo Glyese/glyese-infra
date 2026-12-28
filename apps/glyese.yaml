@@ -26,7 +26,7 @@ spec:
       selfHeal: true
     # Pe un cluster nou, CRD-urile de care depinde pot aparea mai tarziu: mai incearca.
     retry:
-      limit: 10
+      limit: 5
       # La reincercare ia ultimul commit, nu pe cel care a esuat.
       refresh: true
       backoff:

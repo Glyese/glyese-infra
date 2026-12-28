@@ -100,6 +100,8 @@ monitoring:
     # Partea conexiunilor folosite, respectiv a discului ramas liber.
     connectionsRatio: 0.8
     diskFreeRatio: 0.15
+    # Cat de vechi poate fi ultimul backup intreg (cel zilnic plus o rezerva).
+    backupMaxAgeHours: 36
 
 # Job-ul de migrari (hook Argo CD la fiecare sincronizare).
 migrations:

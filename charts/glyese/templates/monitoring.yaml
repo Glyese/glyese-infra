@@ -146,5 +146,24 @@ spec:
           annotations:
             summary: Discul bazei e aproape plin
             description: Pe discul {{ "{{ $labels.persistentvolumeclaim }}" }} mai e liber {{ "{{ $value | humanizePercentage }}" }}.
+        {{- if .Values.backup.enabled }}
+        - alert: GlyeseBackupMissing
+          expr: time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{ {{- $ns }}}) > {{ $m.alerts.backupMaxAgeHours }} * 3600
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: Lipseste backup-ul zilnic
+            description: Ultima copie intreaga a bazei e mai veche de {{ $m.alerts.backupMaxAgeHours }} de ore.
+        - alert: GlyeseWalArchivingFailing
+          # Ultima trimitere esuata e mai noua decat ultima reusita.
+          expr: cnpg_pg_stat_archiver_last_failed_time{ {{- $ns }}} > cnpg_pg_stat_archiver_last_archived_time{ {{- $ns }}}
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Jurnalul bazei nu mai ajunge in S3
+            description: De 10 minute schimbarile noi nu mai au copie, iar discul bazei se umple cu WAL.
+        {{- end }}
     {{- end }}
 {{- end }}
