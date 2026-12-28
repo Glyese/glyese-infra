@@ -270,6 +270,32 @@ flowchart LR
 
 **Pe scurt:** nicio versiune cu vulnerabilitati grave si reparabile nu e livrata.
 
+### SBOM si semnatura (cosign)
+
+```mermaid
+sequenceDiagram
+  participant CI as GitHub Actions
+  participant F as Fulcio
+  participant R as GHCR
+  participant L as Rekor
+  CI->>R: citeste pachetele din imagine
+  CI->>CI: genereaza SBOM-ul
+  CI->>F: identitatea workflow-ului (OIDC)
+  F-->>CI: certificat temporar
+  CI->>CI: semneaza digest-ul imaginii
+  CI->>R: semnatura si SBOM-ul atestat
+  CI->>L: inregistrare in jurnalul public
+  Note over CI: cheia temporara nu se pastreaza
+```
+
+- **SBOM** (Software Bill of Materials) e lista pachetelor din imagine, cu versiuni, in format SPDX. La o vulnerabilitate noua, arata imediat daca versiunea livrata e afectata.
+- **cosign** semneaza **digest-ul**, adica amprenta SHA-256 a continutului. Orice modificare a imaginii schimba amprenta, iar semnatura nu mai corespunde.
+- Semnarea e fara cheie permanenta: **Fulcio** (Sigstore) emite un certificat temporar, legat de identitatea workflow-ului din GitHub.
+- Semnatura si SBOM-ul atestat stau in GHCR, langa imagine. **Rekor** pastreaza dovada publica a semnarii.
+- SBOM-ul e si artefact al rularii CI, pastrat 30 de zile.
+
+**Pe scurt:** SBOM-ul arata ce contine imaginea, semnatura arata cine a construit-o si ca a ramas nemodificata.
+
 ## 10. Monitorizarea
 
 ```mermaid
