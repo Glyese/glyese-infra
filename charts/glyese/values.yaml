@@ -89,6 +89,8 @@ backup:
 # Alertele, graficele si metricile bazei; cere aplicatia "monitoring" (apps/monitoring.yaml).
 monitoring:
   enabled: false
+  # Fiecare alerta trimite la pasii ei de reparare.
+  runbooks: https://github.com/Glyese/glyese-infra/blob/main/docs/runbooks
   alerts:
     # Sub atatea pod-uri web gata, timp de 5 minute.
     minPods: 2
