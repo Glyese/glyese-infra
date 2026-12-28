@@ -39,6 +39,8 @@ Graficele sunt la http://grafana.localhost, utilizatorul `admin`, parola:
 kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d; echo
 ```
 
+Dashboard-ul „Platforma Glyese” (`charts/glyese/dashboards/`) arata traficul, erorile, durata raspunsului, pod-urile si baza; alertele sunt in `charts/glyese/templates/monitoring.yaml`, cu pragurile in `values.yaml`.
+
 ## Ce ruleaza
 
 | Componenta | Rol |

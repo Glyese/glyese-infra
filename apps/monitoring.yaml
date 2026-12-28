@@ -16,6 +16,11 @@ spec:
     helm:
       releaseName: monitoring
       valuesObject:
+        # Masina virtuala Rancher Desktop isi ia ora de la calculator, fara NTP: ar fi alerta falsa.
+        defaultRules:
+          disabled:
+            NodeClockNotSynchronising: true
+
         # Prometheus ia metrici din orice namespace, si din chart-urile care nu tin de acesta.
         prometheus:
           prometheusSpec:
@@ -116,8 +121,22 @@ spec:
         kubeEtcd:
           enabled: false
 
-        # Contul Grafana, criptat; parola se citeste doar din cluster (README).
         extraManifests:
+          # Traefik numara toate cererile: trafic, erori si durata, fara cod in aplicatie.
+          - apiVersion: monitoring.coreos.com/v1
+            kind: PodMonitor
+            metadata:
+              name: traefik
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: ["kube-system"]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: traefik
+              podMetricsEndpoints:
+                - port: metrics
+          # Contul Grafana, criptat; parola se citeste doar din cluster (README).
           - apiVersion: bitnami.com/v1alpha1
             kind: SealedSecret
             metadata:

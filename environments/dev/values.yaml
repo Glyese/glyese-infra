@@ -15,6 +15,8 @@ redis:
   enabled: true
 sticky:
   enabled: true
+monitoring:
+  enabled: true
 
 # Accesul la GHCR (token doar read:packages), criptat cu scripts/seal-registry.sh.
 imagePullSecret:

@@ -1,0 +1,150 @@
+{{- if .Values.monitoring.enabled }}
+{{- /* Monitorizarea platformei: metricile bazei, alertele si graficele (CRD-urile vin din apps/monitoring.yaml). */}}
+{{- $m := .Values.monitoring }}
+{{- $app := include "glyese.name" . }}
+{{- $ns := printf "namespace=%q" .Release.Namespace }}
+{{- $svc := printf "service=~\"%s-%s-.*@kubernetes\",protocol=\"http\"" .Release.Namespace $app }}
+{{- if .Values.database.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ include "glyese.db" . }}
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: {{ include "glyese.db" . }}
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+---
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $app }}-dashboard
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+    # Eticheta dupa care Grafana isi incarca singura graficele.
+    grafana_dashboard: "1"
+data:
+  platforma-glyese.json: |-
+    {{- .Files.Get "dashboards/platforma-glyese.json" | nindent 4 }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $app }}
+  labels:
+    {{- include "glyese.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: glyese-aplicatia
+      rules:
+        - alert: GlyeseDown
+          expr: kube_deployment_status_replicas_available{ {{- $ns }},deployment="{{ $app }}"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Site-ul e oprit
+            description: Niciun pod web nu primeste vizitatori de 1 minut.
+        - alert: GlyeseTooFewPods
+          expr: kube_deployment_status_replicas_available{ {{- $ns }},deployment="{{ $app }}"} < {{ $m.alerts.minPods }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Prea putine pod-uri web
+            description: De 5 minute sunt gata {{ "{{ $value }}" }} pod-uri web, minimul e {{ $m.alerts.minPods }}.
+        - alert: GlyesePodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{ {{- $ns }}}[10m]) >= {{ $m.alerts.restarts }}
+          labels:
+            severity: warning
+          annotations:
+            summary: Un pod tot reporneste
+            description: Pod-ul {{ "{{ $labels.pod }}" }} a repornit de cel putin {{ $m.alerts.restarts }} ori in 10 minute.
+        - alert: GlyeseImagePullFailing
+          expr: max by (pod) (kube_pod_container_status_waiting_reason{ {{- $ns }},reason=~"ErrImagePull|ImagePullBackOff"}) == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Imaginea nu se descarca
+            description: Pod-ul {{ "{{ $labels.pod }}" }} nu isi poate descarca imaginea (tag gresit sau token GHCR expirat).
+        - alert: GlyeseMigrationFailed
+          expr: kube_job_failed{ {{- $ns }},job_name="{{ $app }}-migrate",condition="true"} == 1
+          labels:
+            severity: critical
+          annotations:
+            summary: Migrarea bazei a esuat
+            description: Versiunea noua nu a pornit, ruleaza in continuare cea veche.
+        {{- if .Values.redis.enabled }}
+        - alert: GlyeseRedisDown
+          expr: kube_deployment_status_replicas_available{ {{- $ns }},deployment="{{ $app }}-redis"} == 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: Redis e oprit
+            description: Mesajele de timp real nu mai trec dintr-un pod web in altul.
+        {{- end }}
+    - name: glyese-trafic
+      rules:
+        - alert: GlyeseHighErrorRate
+          # Cel putin 5 erori, ca o singura cerere esuata noaptea sa nu porneasca alerta.
+          expr: |-
+            sum(rate(traefik_service_requests_total{ {{- $svc }},code=~"5.."}[5m]))
+              / sum(rate(traefik_service_requests_total{ {{- $svc }}}[5m])) > {{ $m.alerts.errorRatio }}
+            and sum(increase(traefik_service_requests_total{ {{- $svc }},code=~"5.."}[5m])) >= 5
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Multe erori pe server
+            description: Raspund cu 5xx {{ "{{ $value | humanizePercentage }}" }} din cereri.
+        - alert: GlyeseSlowResponses
+          # 1.2 s e unul din intervalele in care Traefik numara cererile, deci procentul e exact.
+          expr: |-
+            1 - sum(rate(traefik_service_request_duration_seconds_bucket{ {{- $svc }},le="1.2"}[5m]))
+              / sum(rate(traefik_service_request_duration_seconds_count{ {{- $svc }}}[5m])) > {{ $m.alerts.slowRatio }}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Site-ul raspunde greu
+            description: Dureaza peste 1.2 secunde {{ "{{ $value | humanizePercentage }}" }} din cereri.
+    {{- if .Values.database.enabled }}
+    - name: glyese-baza
+      rules:
+        - alert: GlyeseDatabaseDown
+          expr: cnpg_collector_up{ {{- $ns }}} == 0 or absent(cnpg_collector_up{ {{- $ns }}})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Baza de date nu raspunde
+            description: PostgreSQL nu mai trimite metrici sau nu accepta conexiuni de 2 minute.
+        - alert: GlyeseDatabaseConnections
+          expr: |-
+            sum(cnpg_backends_total{ {{- $ns }}})
+              / max(cnpg_pg_settings_setting{ {{- $ns }},name="max_connections"}) > {{ $m.alerts.connectionsRatio }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Baza ramane fara conexiuni
+            description: Sunt folosite {{ "{{ $value | humanizePercentage }}" }} din conexiunile permise.
+        - alert: GlyeseDiskAlmostFull
+          expr: |-
+            kubelet_volume_stats_available_bytes{ {{- $ns }}}
+              / kubelet_volume_stats_capacity_bytes{ {{- $ns }}} < {{ $m.alerts.diskFreeRatio }}
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Discul bazei e aproape plin
+            description: Pe discul {{ "{{ $labels.persistentvolumeclaim }}" }} mai e liber {{ "{{ $value | humanizePercentage }}" }}.
+    {{- end }}
+{{- end }}

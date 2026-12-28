@@ -65,6 +65,21 @@ ingress:
   enabled: true
   className: traefik
 
+# Alertele, graficele si metricile bazei; cere aplicatia "monitoring" (apps/monitoring.yaml).
+monitoring:
+  enabled: false
+  alerts:
+    # Sub atatea pod-uri web gata, timp de 5 minute.
+    minPods: 2
+    # Atatea reporniri ale unui pod in 10 minute.
+    restarts: 3
+    # Partea cererilor cu 5xx, respectiv peste 1.2 s.
+    errorRatio: 0.05
+    slowRatio: 0.05
+    # Partea conexiunilor folosite, respectiv a discului ramas liber.
+    connectionsRatio: 0.8
+    diskFreeRatio: 0.15
+
 # Job-ul de migrari (hook Argo CD la fiecare sincronizare).
 migrations:
   backoffLimit: 6
